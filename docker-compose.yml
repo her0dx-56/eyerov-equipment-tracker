@@ -1,0 +1,69 @@
+
+services:
+
+  # -------------------------------
+  # PostgreSQL Database
+  # -------------------------------
+  db:
+    image: postgres:16-alpine
+    container_name: eyerov_db
+
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: Jatin1234
+      POSTGRES_DB: eyerov_dbl
+
+    ports:
+      - "5000:5432"
+
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d eyerov_dbl"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+
+  # -------------------------------
+  # FastAPI Backend
+  # -------------------------------
+  backend:
+    build:
+      context: ./backend
+
+    container_name: eyerov_backend
+
+    environment:
+      DATABASE_URL: postgresql://postgres:Jatin1234@db:5432/eyerov_dbl
+
+    ports:
+      - "8000:8000"
+
+    depends_on:
+      db:
+        condition: service_healthy
+
+
+  # -------------------------------
+  # React Frontend
+  # -------------------------------
+  frontend:
+    build:
+      context: ./frontend
+
+    container_name: eyerov_frontend
+
+    ports:
+      - "5173:80"
+
+    depends_on:
+      - backend
+
+
+# -------------------------------
+# Persistent Database Storage
+# -------------------------------
+volumes:
+  postgres_data:
